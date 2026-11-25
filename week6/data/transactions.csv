@@ -1,0 +1,9 @@
+transaction_id,customer,amount_cents
+t1,Alice,12000
+t2,Bob,4500
+t3,Alice,8000
+t1,Alice,12000
+t4,,500
+t5,Bob,-100
+t6,Alice,oops
+t7,Bob,2500

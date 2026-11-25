@@ -1,0 +1,6 @@
+**/target/
+**/output/
+**/generated/
+*.db
+*.db-shm
+*.db-wal

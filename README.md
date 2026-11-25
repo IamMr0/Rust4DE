@@ -7,9 +7,38 @@ Start with the [8-week study plan](docs/STUDY_PLAN.md). Budget **6–8 hours per
 ## Repository layout
 
 - `week1/`: existing Cargo project and transaction example.
-- `week2/`–`week8/`: folders for weekly practice; initialize each when you reach it.
-- `projects/`: final pipeline project, built in Week 8 from your earlier work.
+- `week2/`–`week8/`: initialized Cargo projects with instructions and starter code.
+- `projects/transaction_etl/`: prepared capstone scaffold for Week 8.
 - `docs/`: study plan and your learning notes.
+
+## Open your current week
+
+| Week | Instructions | Focus |
+| --- | --- | --- |
+| 1 | [Start Week 1](week1/README.md) | Syntax and transactions |
+| 2 | [Start Week 2](week2/README.md) | Ownership and borrowing |
+| 3 | [Start Week 3](week3/README.md) | Transformations, errors, and tests |
+| 4 | [Start Week 4](week4/README.md) | CSV and validation |
+| 5 | [Start Week 5](week5/README.md) | SQLite loading |
+| 6 | [Start Week 6](week6/README.md) | CLI and pipeline modules |
+| 7 | [Start Week 7](week7/README.md) | Performance experiments |
+| 8 | [Start Week 8](week8/README.md) | Capstone integration |
+
+Every week includes five study sessions, reading, hints, run commands, and a completion checklist. Sample CSV files are included from Week 4. SQL files and a deterministic benchmark-data generator are supplied where needed. Dependencies are declared in each package; Cargo downloads them on the first build. SQLite's bundled build requires the Windows C/C++ build tools.
+
+The starter programs compile and run, while exercise functions are intentionally unfinished. Exercise tests have `#[ignore]` markers: **ignored tests are not completed exercises**. Inside your current week, use `cargo test -- --ignored` to try them, then remove each marker once you solve the exercise. Week 8's acceptance test lives in the capstone package.
+
+The packages stay independent. Run commands inside the relevant week's folder; `.cargo/config.toml` shares compiled dependencies in the root `target/` folder.
+
+## Check the setup
+
+From the repository root:
+
+```powershell
+.\scripts\check-all.ps1
+```
+
+This checks formatting, Clippy, and active tests for all eight weeks plus the capstone. It does not run unfinished exercise tests. Track your explanations in [the learning log](docs/learning-log.md).
 
 ## Run the example
 

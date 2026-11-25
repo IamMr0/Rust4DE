@@ -27,7 +27,7 @@ Use [The Rust Programming Language](https://doc.rust-lang.org/book/) as the main
 
 ## Use your existing repository
 
-`week1/` already contains a Cargo package named `rust_de_basics`, using Rust edition 2024. Rust and Cargo are installed. Keep the current folder layout and use an independent package for each study week; a Cargo workspace can wait.
+All eight weekly folders are initialized as independent Cargo packages using Rust edition 2024. `week1/` keeps the original package name `rust_de_basics`. Each week has a README with five sessions and starter code; Week 8 also uses the prepared `projects/transaction_etl` package. Rust and Cargo are installed. Shared build output lives in the root `target/` folder through `.cargo/config.toml`.
 
 Run Week 1 from the `Rust4DE` root:
 
@@ -35,13 +35,16 @@ Run Week 1 from the `Rust4DE` root:
 cargo run --manifest-path .\week1\Cargo.toml
 ```
 
-When you reach Week 2, initialize its existing empty folder from the repo root:
+When you reach Week 2, open its prepared package from the repo root:
 
 ```powershell
-cargo init --bin --name rust_de_week2 --vcs none .\week2
+cd .\week2
+cargo run
 ```
 
-Repeat for later weeks, changing both the folder and package name. Bring forward only the code you need from the previous week, and write down what you changed. Keep each package's `Cargo.lock` in Git for reproducible application dependencies. Ignore its `target/` build folder.
+Open the matching folder for each later week. Bring forward your completed logic where a starter asks for it, and write down what you changed. Dependency declarations and fixtures are already provided. Keep each package's `Cargo.lock` in Git for reproducible application dependencies.
+
+Exercise tests are marked `#[ignore]` so each starter builds before you solve it. Run `cargo test -- --ignored` inside the active package to try them; failures are expected until the corresponding exercise is complete. Remove the ignore marker from each completed test. Passing starter checks alone does not mean a study week is complete.
 
 Inside the active weekly package, use:
 
@@ -75,7 +78,7 @@ cargo test
 
 **Read:** Rust Book Chapters 4 and 5, plus Chapter 6 sections on `Option` and `match`. Practice Rustlings move semantics and structs.
 
-1. Create `week2` using the initialization command above. Deliberately move a `String`, try to use it again, and read the compiler message. Fix the example with a borrow.
+1. Open the prepared `week2` package. Deliberately move a `String` in a scratch example, try to use it again, and read the compiler message. Fix the example with a borrow.
 2. Compare `String` with `&str`, and `Vec<T>` with `&[T]`. Experiment with one mutable reference and with shared references. Record what the compiler accepts and why.
 3. Replace transaction tuples with a `Transaction` struct containing an ID, customer name, and amount. Use owned `String` values for stored names and borrowed references when reading them.
 4. Store amounts as integer cents using `i64`: `120.00` becomes `12000`. Write `total_for_customer(records: &[Transaction], customer: &str) -> i64` and call it twice on the same records.
@@ -103,14 +106,14 @@ cargo test
 
 **Read:** Rust Book Chapter 12 sections on file reading and error handling, the [CSV tutorial](https://docs.rs/csv/latest/csv/tutorial/), and [Serde derive](https://serde.rs/derive.html). The CSV tutorial covers reading, writing, validation, and Serde integration.
 
-Inside `week4`, add the dependencies when you reach this week:
+The `week4` manifest already includes the dependencies below. These are the commands you would use when starting a new package yourself; you do not need to rerun them:
 
 ```powershell
 cargo add csv
 cargo add serde --features derive
 ```
 
-1. Create a small CSV using the fixture below. Read its header and records with the `csv` crate, which handles quoted fields; avoid parsing CSV with `split(',')`.
+1. Inspect the supplied `data/transactions.csv` and run the starter preview. Read its header and records with the `csv` crate, which handles quoted fields; avoid parsing CSV with `split(',')`.
 2. Deserialize into a raw record struct with text fields, then validate into your typed `Transaction`. This lets you attach the original values and a reason to invalid records.
 3. Write valid records to `clean.csv` and invalid records to `rejects.csv`. Include the input record number and reason in the reject output. Treat an invalid header or unreadable file as a job failure.
 4. Add tests for a quoted customer name containing a comma, a blank customer, a bad amount, an empty file, and a missing required column. Define how structurally malformed CSV should fail.
@@ -124,7 +127,7 @@ cargo add serde --features derive
 
 **Read:** The [rusqlite documentation](https://docs.rs/rusqlite/latest/rusqlite/), focusing on connections, prepared statements, query results, and transactions.
 
-Inside `week5`, add the dependency when you reach this week:
+The `week5` manifest already includes rusqlite with its bundled feature. For reference, the setup command for a new package is:
 
 ```powershell
 cargo add rusqlite --features bundled
@@ -146,7 +149,7 @@ The `bundled` feature builds SQLite with the crate. Its native compilation needs
 
 **Read:** Rust Book Chapter 7 on packages and modules; revisit Chapter 12 for application structure. Use the [clap documentation](https://docs.rs/clap/latest/clap/) for argument parsing.
 
-Inside `week6`, add the new dependency alongside those carried forward:
+The `week6` manifest already includes clap and the earlier pipeline dependencies. For reference, the command to add clap to a new package is:
 
 ```powershell
 cargo add clap --features derive
@@ -166,7 +169,7 @@ cargo add clap --features derive
 
 **Read:** Rust Book Chapter 16 for concurrency concepts, then the [Rayon documentation](https://docs.rs/rayon/latest/rayon/) on parallel iterators. Rayon supports parallel transformations; use it for an experiment on independent CPU work.
 
-1. Generate reproducible input files with 10,000 and 100,000 rows using a small Python script. Use fixed values or a fixed random seed and unique transaction IDs.
+1. Generate reproducible input files with 10,000 and 100,000 rows using `week7/scripts/generate-data.ps1`. Read the generator, then optionally rewrite it in Python. It uses fixed values and unique transaction IDs.
 2. Build with `cargo build --release`. Measure end-to-end time with `std::time::Instant`; run the already-built executable three times per input and record the median. Use a fresh database for each full-load measurement.
 3. Compare collecting records in a `Vec` with processing records incrementally. Record which structures grow with row count or unique customer count. Observe memory if your tools allow; otherwise document the allocation model.
 4. In a separate transformation experiment, try Rayon on a fixed-size batch using `par_iter()`. Keep SQLite writes on one thread. Compare sequential and parallel outputs before comparing times.
@@ -180,7 +183,7 @@ cargo add clap --features derive
 
 **Goal:** Assemble and explain a local transaction ETL pipeline using the code you have already built.
 
-1. Initialize `projects/transaction_etl` from the repo root with `cargo new --bin --vcs none .\projects\transaction_etl`. Reuse and tidy your weekly modules rather than rebuilding every feature from scratch.
+1. Open the prepared `projects/transaction_etl` package. Reuse and tidy your completed weekly modules rather than rebuilding every feature from scratch. Its README describes the unfinished pipeline functions and acceptance test.
 2. Integrate extraction, validation, duplicate handling, transactional SQLite loading, and a customer summary. Include the fixture, its expected results, and a small SQL reconciliation query.
 3. Add end-to-end tests for a fresh load, a repeated load, invalid records, and a fatal failure. Confirm fatal load errors roll back database changes. Document that reject files are diagnostic artifacts and are not rolled back with the database.
 4. Write a README with setup, exact run commands, data rules, sample output, tests, and the measured performance result. Run formatting, Clippy, and tests inside the capstone package.
@@ -190,7 +193,7 @@ cargo add clap --features derive
 
 ## Shared practice data and rules
 
-Starting in Week 4, save this fixture as `data/transactions.csv` inside the active weekly package. Run commands from that package so relative paths are consistent.
+Starting in Week 4, this fixture is supplied as `data/transactions.csv` inside the relevant weekly packages and the capstone. Run commands from the active package so relative paths are consistent.
 
 ```csv
 transaction_id,customer,amount_cents
