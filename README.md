@@ -1,8 +1,8 @@
 # Rust for Data Engineering
 
-An eight-week Rust learning path for a data engineer who already knows Python and SQL.
+A Rust learning path for a data engineer who already knows Python and SQL.
 
-Start with the [8-week study plan](docs/STUDY_PLAN.md). Budget **6–8 hours per week**. You will grow from the existing transaction example into a tested CSV-to-SQLite pipeline.
+Start with the [study plan](docs/STUDY_PLAN.md). Budget **6–8 hours per week**. Build a tested CSV-to-SQLite pipeline in Weeks 1–8, then use the same capstone to practice larger loads, daily Parquet queries, and recovery in Weeks 9–11.
 
 ## Repository layout
 
@@ -23,8 +23,11 @@ Start with the [8-week study plan](docs/STUDY_PLAN.md). Budget **6–8 hours per
 | 6 | [Start Week 6](week6/README.md) | CLI and pipeline modules |
 | 7 | [Start Week 7](week7/README.md) | Performance experiments |
 | 8 | [Start Week 8](week8/README.md) | Capstone integration |
+| 9 | [Start Week 9](docs/STUDY_PLAN.md#week-9-process-more-data-than-your-memory-budget) | Memory budget and throughput |
+| 10 | [Start Week 10](docs/STUDY_PLAN.md#week-10-write-daily-parquet-and-verify-which-files-sql-reads) | Daily Parquet and SQL |
+| 11 | [Start Week 11](docs/STUDY_PLAN.md#week-11-resume-a-failed-load-across-files) | Multi-file recovery and reconciliation |
 
-Every week includes five study sessions, reading, hints, run commands, and a completion checklist. Sample CSV files are included from Week 4. SQL files and a deterministic benchmark-data generator are supplied where needed. Dependencies are declared in each package; Cargo downloads them on the first build. SQLite's bundled build requires the Windows C/C++ build tools.
+Weeks 1–8 include starter packages and run commands. Weeks 9–11 have five practice sessions each in the study plan and build on your completed capstone. Sample CSV files are included from Week 4. SQL files and a deterministic benchmark-data generator are supplied where needed. Dependencies are declared in each starter package. Cargo downloads them on the first build. SQLite's bundled build requires the Windows C/C++ build tools.
 
 The starter programs compile and run, while exercise functions are intentionally unfinished. Exercise tests have `#[ignore]` markers: **ignored tests are not completed exercises**. Inside your current week, use `cargo test -- --ignored` to try them, then remove each marker once you solve the exercise. Week 8's acceptance test lives in the capstone package.
 

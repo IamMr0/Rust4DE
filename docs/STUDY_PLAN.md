@@ -1,8 +1,8 @@
-# Eight Week Rust Study Plan for Data Engineering
+# Rust Study Plan for Data Engineering
 
 You already know Python and SQL, so use familiar data tasks to learn Rust: filtering records, grouping values, validating input, and loading tables. By the end, aim to build and explain a small, tested batch pipeline that reads CSV, rejects invalid records, loads SQLite, and produces a customer summary.
 
-Plan for **6–8 hours per week**, or **48–64 hours total**. Treat each week as five sessions: four sessions of about an hour and one project session of two to four hours. Sessions are flexible; start whenever you are ready. If you have less time, spread a study week across two calendar weeks.
+Plan for **6–8 hours per week**, or **48–64 hours for the eight-week foundation**. Weeks 9–11 extend your finished capstone with memory measurements, daily Parquet files, and restartable loads. Allow another 18–24 study hours, plus machine time for larger runs. Treat each week as five sessions and stretch a study week across two calendar weeks if needed.
 
 ## How to study
 
@@ -24,6 +24,9 @@ Use [The Rust Programming Language](https://doc.rust-lang.org/book/) as the main
 | 6 | Modules and command line interfaces | Configure and operate a batch job | Pipeline CLI with useful errors |
 | 7 | Performance and memory | Measure streaming and parallel transforms | Performance report |
 | 8 | Integration and documentation | Deliver a complete local ETL job | Portfolio capstone |
+| 9 | Bounded-memory processing | Measure a load larger than its memory budget | Benchmark and 1 TB runtime estimate |
+| 10 | Partitioned Parquet | Process and query a single day | Daily files and a verified SQL query plan |
+| 11 | Checkpoints and recovery | Resume a multi-file load after a failure | Recovery test reconciled against a clean run |
 
 ## Use your existing repository
 
@@ -191,6 +194,48 @@ cargo add clap --features derive
 
 **Checkpoint:** You can run and explain the pipeline without following a tutorial line by line. Someone else can reproduce its results from the README. This is a foundation for small Rust data tools; deepen it with tasks from your actual job.
 
+## Week 9 Process more data than your memory budget
+
+Continue in `projects/transaction_etl` for Weeks 9–11. Use your completed capstone as the correctness reference. Keep measurements in your [learning log](learning-log.md) so you can compare runs on the same machine.
+
+1. Pick a peak process memory budget you can test locally, such as 128 MiB. Adapt the [Week 7 generator](../week7/scripts/generate-data.ps1) to write numbered CSV files with one continuous sequence of transaction IDs. Starting IDs at 1 in every file would turn most of the benchmark into duplicate lookups.
+2. Generate three increasing input sizes, for example 32, 128, and 512 MiB. Record actual file bytes, expected row count, and expected total cents as you generate them. Generate the inputs before timing the loader.
+3. Run your release executable on each input set using a fresh SQLite database. Stream rows in fixed-size batches and reuse the on-disk primary key for deduplication. Record elapsed seconds, input MiB/s, peak process memory, and database size. On Windows, Task Manager’s Details tab can show **Peak working set (memory)** for a running process.
+4. Repeat the largest run with one customer per transaction. Check whether keeping a Rust map of all customer totals breaks your memory budget. Try an indexed SQL aggregation or write intermediate results to disk. Reconcile both row count and total cents against the generator after each run.
+5. Estimate a full historical load using `1,000,000,000,000 / measured input bytes per second`. A one-hour window for 1 TB requires about 278 MB/s end to end. Record your estimate, the storage needed for input, database, and temporary files, and one reason throughput might change as the index grows.
+
+**Checkpoint.** Demonstrate a correct load whose input exceeds your chosen budget while measured peak process memory stays within it. Include the batch size, input bytes, peak memory, elapsed time, and SQL totals so another person can repeat the measurement.
+
+## Week 10 Write daily Parquet and verify which files SQL reads
+
+1. Make a dated copy of the eight-row capstone fixture. Put its first three data records in a file for January 1 and the remaining five in a file for January 2. Add a `transaction_date` column to both files. Load in filename order and keep the first valid row for each ID across both dates.
+2. Store the date with each accepted transaction. Write a Rust export that reads one date from SQLite in batches and writes a file such as `output/daily/transaction_date=2026-01-01/part-000.parquet`. Carry integer cents through the export. The Rust writer buffers a row group, so include it in your memory measurements. [Rust Parquet writer](https://docs.rs/parquet/latest/parquet/arrow/arrow_writer/struct.ArrowWriter.html)
+3. Load and export January 1, then process January 2. Check that the January 1 file stays the same. The repeated `t1` belongs to January 1, even though its duplicate arrived in the second file.
+4. From the capstone directory, run the query below in DuckDB, either through Python or its CLI. Run it again with `EXPLAIN ANALYZE` before `SELECT`. Locate the file filter or count of files read, then remove the date predicate and compare the scans. [DuckDB partition filtering](https://duckdb.org/docs/stable/data/partitioning/hive_partitioning)
+5. Repeat with at least seven dates from your generator. Record files scanned and elapsed time for one day and for the whole history. Use SQLite to verify both results.
+
+```sql
+SELECT COUNT(*) AS rows_loaded, SUM(amount_cents) AS total_cents
+FROM read_parquet('output/daily/transaction_date=*/*.parquet', hive_partitioning = true)
+WHERE transaction_date = DATE '2026-01-02';
+```
+
+**Checkpoint.** January 2 returns one row totaling 2,500 cents. Both dates together return four rows totaling 27,000 cents. Show from the query plan how DuckDB skipped the January 1 file.
+
+## Week 11 Resume a failed load across files
+
+1. Use the two dated input files from Week 10 in stable filename and row order. Give the second occurrence of `t1` a different valid amount, such as 999 cents. This makes it possible to prove which occurrence won. Save the rows, rejects, and daily totals from an uninterrupted run as your reference.
+2. Add a SQLite table of completed inputs keyed by filename for this exercise’s immutable input files. Process one file per transaction. Save its accepted rows, reject records with source filename and record number, and completion marker in the same commit. A restart can then skip a completed file and retry an interrupted one.
+3. Make daily exports reproducible from committed data. Write a complete day to a temporary file outside the query path, close it, then replace the day’s output. On restart, regenerate any pending export even when its input was already committed. Use the same approach to reproduce the reject report from saved rejects.
+4. Test two interruptions. First, stop after processing some records in the second file but before its commit. Next, in a separate fresh run, stop after committing the second file but before publishing its Parquet output. Restart each run, then rerun once more and log which inputs were skipped or retried.
+5. Compare the recovered outputs with the reference. Use SQL differences in both directions on transaction IDs, dates, customers, and cents. Also compare rejects by source file and record number, query the published Parquet files, and check that exactly two inputs are marked complete.
+
+**Checkpoint.** Both recovered runs and the extra rerun produce four distinct transactions totaling 27,000 cents, three rejects, and the original 12,000-cent value for `t1`. A reader querying the daily files sees the same rows as in the uninterrupted run.
+
+### Optional full-terabyte benchmark
+
+Once the local checkpoints pass, use the same generator and pipeline on progressively larger sets, for example 10 GB, 100 GB, then 1 TB of distinct input files. Before each increase, use the prior run’s disk use and elapsed time to choose a size that fits your machine or work environment. Time a fresh historical load separately from adding one new day. For each run record actual input bytes, wall time, peak memory, disk use, and reconciled counts and totals. Label the Week 9 projection as an estimate and report a measured 1 TB result only after processing at least 10¹² input bytes in a full load.
+
 ## Shared practice data and rules
 
 Starting in Week 4, this fixture is supplied as `data/transactions.csv` inside the relevant weekly packages and the capstone. Run commands from the active package so relative paths are consistent.
@@ -242,7 +287,7 @@ On the second load into that database, expect three validation rejects, five dup
 | Python shared object references | Learn Rust moves and borrows explicitly; the models differ |
 | Python environments and packages | Cargo manages Rust builds and dependencies; it is not a virtual environment |
 
-After Week 8, choose one extension that matches your role: Parquet and Arrow formats, a Rust DataFrame library, PostgreSQL loading, or asynchronous API ingestion. Keep these outside the core eight weeks so you have time to learn ownership, errors, and reliable batch processing.
+After Week 11, choose a further extension that matches your role, such as a Rust DataFrame library, PostgreSQL loading, or asynchronous API ingestion.
 
 ## Completion tracker
 
@@ -254,3 +299,6 @@ After Week 8, choose one extension that matches your role: Parquet and Arrow for
 - [ ] Week 6: Operate the pipeline through a documented CLI.
 - [ ] Week 7: Measure performance and explain memory growth.
 - [ ] Week 8: Deliver and demonstrate the capstone.
+- [ ] Week 9: Reconcile an input larger than the measured memory budget and estimate 1 TB runtime.
+- [ ] Week 10: Verify daily Parquet totals and show which files a date filter skips.
+- [ ] Week 11: Recover from both interruptions and match an uninterrupted run.
